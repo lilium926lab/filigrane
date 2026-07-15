@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Filigrane ― 透かし工房</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Cinzel:wght@400;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Monsieur+La+Doulaise&family=Parisienne&family=Zen+Old+Mincho:wght@400;700&family=Noto+Serif+JP:wght@400;600&family=Montserrat:wght@300;500;700&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0b09;
+  --panel:#16120e;
+  --panel-2:#1d1813;
+  --line:#33291f;
+  --gold:#c9a86a;
+  --gold-dim:#8a7350;
+  --ink:#e9e1d3;
+  --muted:#8d8172;
+  --danger:#a05c5c;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:'Zen Kaku Gothic New',sans-serif;
+  font-size:14px;
+  letter-spacing:.02em;
+  -webkit-font-smoothing:antialiased;
+}
+/* ---------- header ---------- */
+header{
+  border-bottom:1px solid var(--line);
+  padding:22px 28px 18px;
+  display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;
+}
+header h1{
+  font-family:'Cormorant Garamond',serif;
+  font-style:italic;font-weight:600;
+  font-size:30px;letter-spacing:.06em;
+  color:var(--gold);
+}
+header .sub{
+  font-family:'Zen Old Mincho',serif;
+  font-size:12.5px;color:var(--muted);letter-spacing:.22em;
+}
+/* ---------- layout ---------- */
+.wrap{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 360px;
+  gap:0;
+  min-height:calc(100vh - 71px);
+}
+@media(max-width:900px){
+  .wrap{grid-template-columns:1fr}
+}
+/* ---------- preview ---------- */
+.stage{
+  display:flex;align-items:center;justify-content:center;
+  padding:32px;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(201,168,106,.05),transparent 60%),
+    var(--bg);
+  position:relative;
+}
+.frame{
+  position:relative;
+  max-width:100%;
+  box-shadow:0 24px 60px rgba(0,0,0,.6);
+  border:1px solid var(--line);
+  outline:1px solid rgba(201,168,106,.25);
+  outline-offset:6px;
+}
+canvas#preview{display:block;max-width:100%;height:auto}
+.drop{
+  border:1px dashed var(--gold-dim);
+  outline:1px solid rgba(201,168,106,.15);
+  outline-offset:8px;
+  width:min(420px,80vw);aspect-ratio:3/4;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  cursor:pointer;transition:border-color .2s,background .2s;
+  text-align:center;padding:24px;
+}
+.drop:hover,.drop.over{border-color:var(--gold);background:rgba(201,168,106,.04)}
+.drop .glyph{
+  font-family:'Cormorant Garamond',serif;font-style:italic;
+  font-size:44px;color:var(--gold);line-height:1;
+}
+.drop p{color:var(--muted);font-size:13px;line-height:1.9}
+.drop p b{color:var(--ink);font-weight:500}
+/* ---------- panel ---------- */
+.panel{
+  background:var(--panel);
+  border-left:1px solid var(--line);
+  padding:22px 22px 40px;
+  overflow-y:auto;
+  max-height:calc(100vh - 71px);
+}
+@media(max-width:900px){
+  .panel{border-left:none;border-top:1px solid var(--line);max-height:none}
+}
+.section{margin-bottom:26px}
+.section>h2{
+  font-family:'Zen Old Mincho',serif;
+  font-size:12px;font-weight:700;letter-spacing:.3em;
+  color:var(--gold);margin-bottom:14px;
+  display:flex;align-items:center;gap:10px;
+}
+.section>h2::after{content:"";flex:1;height:1px;background:var(--line)}
+.row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.row label{width:86px;flex-shrink:0;color:var(--muted);font-size:12.5px}
+.row .val{width:52px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink);font-size:12.5px}
+input[type=text]{
+  flex:1;min-width:0;
+  background:var(--panel-2);border:1px solid var(--line);
+  color:var(--ink);padding:8px 10px;font-size:13px;
+  font-family:inherit;
+}
+input[type=text]:focus,select:focus{outline:1px solid var(--gold-dim);border-color:var(--gold-dim)}
+select{
+  flex:1;min-width:0;
+  background:var(--panel-2);border:1px solid var(--line);
+  color:var(--ink);padding:8px 10px;font-size:13px;font-family:inherit;
+  appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23c9a86a' fill='none'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;
+}
+input[type=range]{
+  flex:1;appearance:none;height:2px;background:var(--line);cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  appearance:none;width:14px;height:14px;border-radius:50%;
+  background:var(--gold);border:2px solid var(--bg);
+  box-shadow:0 0 0 1px var(--gold-dim);
+}
+input[type=range]::-moz-range-thumb{
+  width:12px;height:12px;border-radius:50%;
+  background:var(--gold);border:2px solid var(--bg);
+}
+input[type=color]{
+  width:34px;height:30px;padding:2px;border:1px solid var(--line);
+  background:var(--panel-2);cursor:pointer;
+}
+.hex{width:84px !important;flex:none !important;text-transform:uppercase}
+/* segmented buttons */
+.seg{display:flex;border:1px solid var(--line);width:100%}
+.seg button{
+  flex:1;background:transparent;border:none;color:var(--muted);
+  padding:9px 4px;font-size:12.5px;cursor:pointer;font-family:inherit;
+  letter-spacing:.08em;transition:color .15s,background .15s;
+}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:rgba(201,168,106,.12);color:var(--gold)}
+/* 9-grid */
+.grid9{
+  display:grid;grid-template-columns:repeat(3,30px);grid-template-rows:repeat(3,30px);
+  gap:4px;margin:4px 0 12px;
+}
+.grid9 button{
+  background:var(--panel-2);border:1px solid var(--line);cursor:pointer;
+  position:relative;transition:border-color .15s;
+}
+.grid9 button::after{
+  content:"";position:absolute;inset:0;margin:auto;width:6px;height:6px;
+  border-radius:50%;background:var(--line);transition:background .15s;
+}
+.grid9 button.on{border-color:var(--gold)}
+.grid9 button.on::after{background:var(--gold)}
+.toggle{
+  display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;
+  color:var(--muted);font-size:12.5px;margin-bottom:12px;
+}
+.toggle .sw{
+  width:34px;height:18px;border:1px solid var(--line);position:relative;
+  background:var(--panel-2);transition:background .15s;flex-shrink:0;
+}
+.toggle .sw::after{
+  content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;
+  background:var(--muted);transition:left .15s,background .15s;
+}
+.toggle.on .sw{background:rgba(201,168,106,.15)}
+.toggle.on .sw::after{left:18px;background:var(--gold)}
+.toggle.on{color:var(--ink)}
+/* buttons */
+.btn{
+  width:100%;padding:13px;border:1px solid var(--gold-dim);
+  background:transparent;color:var(--gold);
+  font-family:'Zen Old Mincho',serif;font-size:13.5px;letter-spacing:.28em;
+  cursor:pointer;transition:background .2s,color .2s;
+}
+.btn:hover{background:var(--gold);color:var(--bg)}
+.btn.ghost{
+  border-color:var(--line);color:var(--muted);letter-spacing:.14em;
+  font-family:inherit;font-size:12.5px;padding:9px;margin-top:10px;
+}
+.btn.ghost:hover{background:var(--panel-2);color:var(--ink)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn:disabled:hover{background:transparent;color:var(--gold)}
+.hidden{display:none !important}
+.note{color:var(--muted);font-size:11.5px;line-height:1.8;margin-top:6px}
+.logo-slot{
+  border:1px dashed var(--line);padding:14px;text-align:center;
+  color:var(--muted);font-size:12.5px;cursor:pointer;margin-bottom:12px;
+  transition:border-color .15s;
+}
+.logo-slot:hover{border-color:var(--gold-dim)}
+.logo-slot img{max-width:100%;max-height:70px;display:block;margin:0 auto 8px}
+footer{
+  border-top:1px solid var(--line);padding:14px 28px;
+  color:var(--muted);font-size:11px;letter-spacing:.18em;
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;
+}
+footer .fg{font-family:'Cormorant Garamond',serif;font-style:italic;color:var(--gold-dim)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Filigrane</h1>
+  <span class="sub">― 透かし工房 ― すべてブラウザ内で完結・画像は送信されません</span>
+</header>
+
+<div class="wrap">
+
+  <!-- ================= preview ================= -->
+  <div class="stage">
+    <div class="drop" id="drop">
+      <div class="glyph">Ƒ</div>
+      <p><b>画像をここにドロップ</b><br>またはクリックして選択<br><span style="font-size:11.5px">PNG / JPG / WebP</span></p>
+    </div>
+    <div class="frame hidden" id="frameBox">
+      <canvas id="preview"></canvas>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" class="hidden">
+  </div>
+
+  <!-- ================= panel ================= -->
+  <aside class="panel">
+
+    <div class="section">
+      <h2>透かしの種類</h2>
+      <div class="seg" id="wmType">
+        <button data-v="text" class="on">テキスト</button>
+        <button data-v="image">ロゴ画像</button>
+      </div>
+    </div>
+
+    <!-- ---- text controls ---- -->
+    <div id="textCtrls">
+      <div class="section">
+        <h2>文字</h2>
+        <div class="row"><label>メイン</label><input type="text" id="mainText" value="@lilium_jasmine"></div>
+        <div class="row"><label>サブ</label><input type="text" id="subText" value="" placeholder="(空欄で非表示)"></div>
+        <div class="row"><label>フォント</label>
+          <select id="fontSel">
+            <option value="'Cormorant Garamond',serif" selected>Cormorant Garamond</option>
+            <option value="'Cinzel',serif">Cinzel</option>
+            <option value="'Playfair Display',serif">Playfair Display</option>
+            <option value="'Monsieur La Doulaise',cursive">Monsieur La Doulaise（筆記体）</option>
+            <option value="'Parisienne',cursive">Parisienne（筆記体）</option>
+            <option value="'Zen Old Mincho',serif">Zen Old Mincho（明朝）</option>
+            <option value="'Noto Serif JP',serif">Noto Serif JP（明朝）</option>
+            <option value="'Montserrat',sans-serif">Montserrat（サンセリフ）</option>
+            <option value="'Zen Kaku Gothic New',sans-serif">Zen Kaku Gothic New（ゴシック）</option>
+          </select>
+        </div>
+        <div class="row"><label>ウェイト</label>
+          <select id="weightSel">
+            <option value="400" selected>Regular</option>
+            <option value="600">Semi Bold</option>
+            <option value="700">Bold</option>
+          </select>
+        </div>
+        <label class="toggle" id="italicTgl"><span class="sw"></span>イタリック</label>
+        <div class="row"><label>字間</label><input type="range" id="tracking" min="0" max="40" value="6"><span class="val" id="trackingV">6</span></div>
+      </div>
+
+      <div class="section">
+        <h2>色と質感</h2>
+        <div class="row">
+          <label>文字色</label>
+          <input type="color" id="colorPick" value="#ffffff">
+          <input type="text" id="colorHex" class="hex" value="#FFFFFF">
+        </div>
+        <div class="row"><label>不透明度</label><input type="range" id="opacity" min="1" max="100" value="35"><span class="val" id="opacityV">35%</span></div>
+        <div class="row"><label>サイズ</label><input type="range" id="sizePct" min="1" max="30" step="0.5" value="5"><span class="val" id="sizePctV">5%</span></div>
+        <label class="toggle" id="shadowTgl"><span class="sw"></span>ドロップシャドウ（明るい背景対策）</label>
+        <p class="note">サイズは画像の横幅に対する比率。書き出し時も同じ比率で描画されます。</p>
+      </div>
+    </div>
+
+    <!-- ---- logo controls ---- -->
+    <div id="imgCtrls" class="hidden">
+      <div class="section">
+        <h2>ロゴ画像</h2>
+        <div class="logo-slot" id="logoSlot">クリックしてロゴをアップロード<br><span style="font-size:11px">（透過PNG推奨）</span></div>
+        <input type="file" id="logoInput" accept="image/*" class="hidden">
+        <div class="row"><label>不透明度</label><input type="range" id="logoOpacity" min="1" max="100" value="40"><span class="val" id="logoOpacityV">40%</span></div>
+        <div class="row"><label>サイズ</label><input type="range" id="logoSizePct" min="2" max="60" value="18"><span class="val" id="logoSizePctV">18%</span></div>
+      </div>
+    </div>
+
+    <!-- ---- placement ---- -->
+    <div class="section">
+      <h2>配置</h2>
+      <div class="seg" id="layoutMode">
+        <button data-v="single" class="on">単一配置</button>
+        <button data-v="tile">格子タイル</button>
+      </div>
+
+      <div id="singleCtrls" style="margin-top:14px">
+        <div class="row" style="align-items:flex-start">
+          <label style="padding-top:6px">位置</label>
+          <div class="grid9" id="grid9"></div>
+        </div>
+        <div class="row"><label>余白</label><input type="range" id="margin" min="0" max="15" step="0.5" value="4"><span class="val" id="marginV">4%</span></div>
+      </div>
+
+      <div id="tileCtrls" class="hidden" style="margin-top:14px">
+        <div class="row"><label>間隔</label><input type="range" id="gap" min="120" max="600" value="280"><span class="val" id="gapV">280</span></div>
+        <label class="toggle on" id="staggerTgl"><span class="sw"></span>千鳥配置（互い違い）</label>
+      </div>
+
+      <div class="row" style="margin-top:6px"><label>回転</label><input type="range" id="angle" min="-90" max="90" value="-30"><span class="val" id="angleV">-30°</span></div>
+    </div>
+
+    <!-- ---- export ---- -->
+    <div class="section">
+      <h2>書き出し</h2>
+      <button class="btn" id="saveBtn" disabled>ＰＮＧで保存</button>
+      <button class="btn ghost" id="resetBtn">別の画像を読み込む</button>
+      <p class="note">保存時は元画像のフル解像度で再描画されます。</p>
+    </div>
+
+  </aside>
+</div>
+
+<footer>
+  <span>FILIGRANE — WATERMARK ATELIER</span>
+  <span class="fg">tout se passe dans votre navigateur</span>
+</footer>
+
+<script>
+'use strict';
+/* ============ state ============ */
+const S = {
+  img:null, imgW:0, imgH:0,
+  logo:null,
+  wmType:'text',
+  layout:'single',
+  pos:8,           // 0..8 (bottom-right default)
+  // text
+  mainText:'@lilium_jasmine', subText:'',
+  font:"'Cormorant Garamond',serif", weight:'400', italic:false,
+  tracking:6,
+  color:'#FFFFFF', opacity:35, sizePct:5, shadow:false,
+  // logo
+  logoOpacity:40, logoSizePct:18,
+  // placement
+  margin:4, gap:280, stagger:true, angle:-30
+};
+
+const $ = id => document.getElementById(id);
+const preview = $('preview');
+const pctx = preview.getContext('2d');
+
+/* ============ image load ============ */
+const drop = $('drop'), fileInput = $('fileInput'), frameBox = $('frameBox');
+
+drop.addEventListener('click', ()=>fileInput.click());
+['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop', ev=>{ const f=ev.dataTransfer.files[0]; if(f) loadImage(f); });
+fileInput.addEventListener('change', ()=>{ if(fileInput.files[0]) loadImage(fileInput.files[0]); });
+
+function loadImage(file){
+  if(!file.type.startsWith('image/')) return;
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = ()=>{
+    S.img = img; S.imgW = img.naturalWidth; S.imgH = img.naturalHeight;
+    drop.classList.add('hidden');
+    frameBox.classList.remove('hidden');
+    $('saveBtn').disabled = false;
+    fitPreview();
+    render();
+    URL.revokeObjectURL(url);
+  };
+  img.src = url;
+}
+
+function fitPreview(){
+  // preview canvas: cap to ~1200px on the long edge for performance
+  const cap = 1200;
+  const scale = Math.min(1, cap / Math.max(S.imgW, S.imgH));
+  preview.width  = Math.round(S.imgW * scale);
+  preview.height = Math.round(S.imgH * scale);
+}
+
+$('resetBtn').addEventListener('click', ()=>{
+  S.img = null;
+  frameBox.classList.add('hidden');
+  drop.classList.remove('hidden');
+  $('saveBtn').disabled = true;
+  fileInput.value = '';
+});
+
+/* ============ logo load ============ */
+$('logoSlot').addEventListener('click', ()=>$('logoInput').click());
+$('logoInput').addEventListener('change', ()=>{
+  const f = $('logoInput').files[0]; if(!f) return;
+  const url = URL.createObjectURL(f);
+  const img = new Image();
+  img.onload = ()=>{
+    S.logo = img;
+    $('logoSlot').innerHTML = '';
+    const th = document.createElement('img'); th.src = img.src;
+    const txt = document.createElement('span'); txt.textContent = 'クリックで差し替え';
+    $('logoSlot').append(th, txt);
+    render();
+  };
+  img.src = url;
+});
+
+/* ============ controls wiring ============ */
+function seg(id, cb){
+  const el = $(id);
+  el.querySelectorAll('button').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      el.querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      cb(b.dataset.v);
+    });
+  });
+}
+seg('wmType', v=>{
+  S.wmType = v;
+  $('textCtrls').classList.toggle('hidden', v!=='text');
+  $('imgCtrls').classList.toggle('hidden', v!=='image');
+  render();
+});
+seg('layoutMode', v=>{
+  S.layout = v;
+  $('singleCtrls').classList.toggle('hidden', v!=='single');
+  $('tileCtrls').classList.toggle('hidden', v!=='tile');
+  render();
+});
+
+// 9-grid
+const g9 = $('grid9');
+for(let i=0;i<9;i++){
+  const b=document.createElement('button');
+  if(i===8) b.classList.add('on');
+  b.addEventListener('click', ()=>{
+    g9.querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); S.pos=i; render();
+  });
+  g9.appendChild(b);
+}
+
+function bindText(id, key){ $(id).addEventListener('input', ()=>{ S[key]=$(id).value; render(); }); }
+bindText('mainText','mainText'); bindText('subText','subText');
+
+$('fontSel').addEventListener('change', ()=>{ S.font=$('fontSel').value; render(); });
+$('weightSel').addEventListener('change', ()=>{ S.weight=$('weightSel').value; render(); });
+
+function bindToggle(id, key, initialOn){
+  const el = $(id);
+  if(initialOn) el.classList.add('on');
+  el.addEventListener('click', ()=>{
+    el.classList.toggle('on');
+    S[key] = el.classList.contains('on');
+    render();
+  });
+}
+bindToggle('italicTgl','italic',false);
+bindToggle('shadowTgl','shadow',false);
+bindToggle('staggerTgl','stagger',true);
+
+function bindRange(id, key, suffix, mult){
+  const el=$(id), out=$(id+'V');
+  el.addEventListener('input', ()=>{
+    S[key] = parseFloat(el.value);
+    out.textContent = el.value + (suffix||'');
+    render();
+  });
+}
+bindRange('tracking','tracking','');
+bindRange('opacity','opacity','%');
+bindRange('sizePct','sizePct','%');
+bindRange('logoOpacity','logoOpacity','%');
+bindRange('logoSizePct','logoSizePct','%');
+bindRange('margin','margin','%');
+bindRange('gap','gap','');
+bindRange('angle','angle','°');
+
+// color picker <-> hex sync
+$('colorPick').addEventListener('input', ()=>{
+  S.color = $('colorPick').value.toUpperCase();
+  $('colorHex').value = S.color;
+  render();
+});
+$('colorHex').addEventListener('input', ()=>{
+  let v = $('colorHex').value.trim();
+  if(!v.startsWith('#')) v = '#'+v;
+  if(/^#[0-9a-fA-F]{6}$/.test(v)){
+    S.color = v.toUpperCase();
+    $('colorPick').value = v;
+    render();
+  }
+});
+
+// re-render when webfonts finish loading
+if(document.fonts && document.fonts.ready){
+  document.fonts.ready.then(()=>render());
+  document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', ()=>render());
+}
+
+/* ============ drawing ============ */
+function render(){
+  if(!S.img) return;
+  drawAll(pctx, preview.width, preview.height);
+}
+
+function drawAll(ctx, W, H){
+  ctx.clearRect(0,0,W,H);
+  ctx.drawImage(S.img, 0, 0, W, H);
+  if(S.wmType==='text'){
+    if(!S.mainText && !S.subText) return;
+    drawTextWM(ctx, W, H);
+  }else{
+    if(!S.logo) return;
+    drawLogoWM(ctx, W, H);
+  }
+}
+
+/* --- text metrics helper: draw a text block (main + optional sub), centered at 0,0 --- */
+function measureBlock(ctx, W){
+  const fs   = W * S.sizePct/100;
+  const subFs= fs * 0.42;
+  const style= S.italic ? 'italic ' : '';
+  const track= S.tracking/100 * fs;
+
+  ctx.font = `${style}${S.weight} ${fs}px ${S.font}`;
+  const mainW = measureTracked(ctx, S.mainText, track);
+  let subW = 0;
+  if(S.subText){
+    ctx.font = `${style}${S.weight} ${subFs}px ${S.font}`;
+    subW = measureTracked(ctx, S.subText, track*0.6);
+  }
+  const blockW = Math.max(mainW, subW);
+  const blockH = S.subText ? fs*1.15 + subFs : fs;
+  return {fs, subFs, track, mainW, subW, blockW, blockH, style};
+}
+
+function measureTracked(ctx, text, track){
+  let w = 0;
+  for(const ch of text) w += ctx.measureText(ch).width + track;
+  return Math.max(0, w - track);
+}
+
+function fillTracked(ctx, text, x, y, track){
+  let cx = x;
+  for(const ch of text){
+    ctx.fillText(ch, cx, y);
+    cx += ctx.measureText(ch).width + track;
+  }
+}
+
+function drawTextBlock(ctx, W, m){
+  // draws centered on current origin (0,0)
+  ctx.textBaseline = 'middle';
+  if(S.shadow){
+    ctx.shadowColor = 'rgba(0,0,0,.55)';
+    ctx.shadowBlur = m.fs*0.18;
+    ctx.shadowOffsetY = m.fs*0.05;
+  }else{
+    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  }
+  ctx.fillStyle = S.color;
+
+  if(S.subText){
+    const topY = -m.blockH/2 + m.fs/2;
+    ctx.font = `${m.style}${S.weight} ${m.fs}px ${S.font}`;
+    fillTracked(ctx, S.mainText, -m.mainW/2, topY, m.track);
+    const subY = topY + m.fs*0.65 + m.subFs*0.9;
+    ctx.font = `${m.style}${S.weight} ${m.subFs}px ${S.font}`;
+    fillTracked(ctx, S.subText, -m.subW/2, subY, m.track*0.6);
+  }else{
+    ctx.font = `${m.style}${S.weight} ${m.fs}px ${S.font}`;
+    fillTracked(ctx, S.mainText, -m.mainW/2, 0, m.track);
+  }
+}
+
+function drawTextWM(ctx, W, H){
+  const m = measureBlock(ctx, W);
+  ctx.save();
+  ctx.globalAlpha = S.opacity/100;
+
+  if(S.layout==='single'){
+    const {x,y} = anchorPoint(W, H, m.blockW, m.blockH);
+    ctx.translate(x, y);
+    ctx.rotate(S.angle * Math.PI/180);
+    drawTextBlock(ctx, W, m);
+  }else{
+    tileDraw(ctx, W, H, m.blockW, m.blockH, ()=>drawTextBlock(ctx, W, m));
+  }
+  ctx.restore();
+}
+
+function drawLogoWM(ctx, W, H){
+  const lw = W * S.logoSizePct/100;
+  const lh = lw * (S.logo.naturalHeight / S.logo.naturalWidth);
+  ctx.save();
+  ctx.globalAlpha = S.logoOpacity/100;
+
+  const paint = ()=>ctx.drawImage(S.logo, -lw/2, -lh/2, lw, lh);
+
+  if(S.layout==='single'){
+    const {x,y} = anchorPoint(W, H, lw, lh);
+    ctx.translate(x, y);
+    ctx.rotate(S.angle * Math.PI/180);
+    paint();
+  }else{
+    tileDraw(ctx, W, H, lw, lh, paint);
+  }
+  ctx.restore();
+}
+
+/* --- 9-grid anchor, with margin --- */
+function anchorPoint(W, H, bw, bh){
+  const mg = Math.min(W,H) * S.margin/100;
+  const col = S.pos % 3, row = Math.floor(S.pos / 3);
+  const xs = [mg + bw/2, W/2, W - mg - bw/2];
+  const ys = [mg + bh/2, H/2, H - mg - bh/2];
+  return {x: xs[col], y: ys[row]};
+}
+
+/* --- tiled layout: rotate whole plane, cover diagonal --- */
+function tileDraw(ctx, W, H, bw, bh, paint){
+  const gapPx = S.gap * (W/1000);      // gap scales with image width
+  const stepX = bw + gapPx;
+  const stepY = bh + gapPx*0.6;
+  const diag = Math.sqrt(W*W + H*H);
+
+  ctx.translate(W/2, H/2);
+  ctx.rotate(S.angle * Math.PI/180);
+
+  const cols = Math.ceil(diag/stepX) + 2;
+  const rows = Math.ceil(diag/stepY) + 2;
+
+  for(let r = -rows; r <= rows; r++){
+    const off = (S.stagger && Math.abs(r)%2===1) ? stepX/2 : 0;
+    for(let c = -cols; c <= cols; c++){
+      ctx.save();
+      ctx.translate(c*stepX + off, r*stepY);
+      paint();
+      ctx.restore();
+    }
+  }
+}
+
+/* ============ export ============ */
+$('saveBtn').addEventListener('click', ()=>{
+  if(!S.img) return;
+  const out = document.createElement('canvas');
+  out.width = S.imgW; out.height = S.imgH;
+  const octx = out.getContext('2d');
+  drawAll(octx, S.imgW, S.imgH);
+  out.toBlob(blob=>{
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'filigrane_' + Date.now() + '.png';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  }, 'image/png');
+});
+</script>
+</body>
+</html>
