@@ -167,6 +167,35 @@ input[type=color]{
 }
 .grid9 button.on{border-color:var(--gold)}
 .grid9 button.on::after{background:var(--gold)}
+.num{
+  width:66px;flex:none;
+  background:var(--panel-2);border:1px solid var(--line);
+  color:var(--ink);padding:7px 8px;font-size:13px;font-family:inherit;
+  text-align:right;font-variant-numeric:tabular-nums;
+  -moz-appearance:textfield;
+}
+.num::-webkit-outer-spin-button,.num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.num:focus{outline:1px solid var(--gold-dim);border-color:var(--gold-dim)}
+.chip{
+  background:transparent;border:1px solid var(--line);color:var(--muted);
+  padding:7px 12px;cursor:pointer;font-family:inherit;font-size:12px;
+  letter-spacing:.05em;transition:border-color .15s,color .15s;flex-shrink:0;
+}
+.chip:hover{border-color:var(--gold-dim);color:var(--gold)}
+.pad{
+  display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,38px);
+  gap:5px;margin:10px 0 4px;
+}
+.pad button{
+  background:var(--panel-2);border:1px solid var(--line);color:var(--gold-dim);
+  font-size:15px;cursor:pointer;transition:border-color .15s,color .15s;
+  touch-action:manipulation;
+}
+.pad button:hover,.pad button:active{border-color:var(--gold);color:var(--gold)}
+.pad .up{grid-column:2;grid-row:1}
+.pad .left{grid-column:1;grid-row:2}
+.pad .down{grid-column:2;grid-row:2}
+.pad .right{grid-column:3;grid-row:2}
 .toggle{
   display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;
   color:var(--muted);font-size:12.5px;margin-bottom:12px;
@@ -331,7 +360,22 @@ footer .fg{font-family:'Cormorant Garamond',serif;font-style:italic;color:var(--
       </div>
 
       <div id="freeCtrls" class="hidden" style="margin-top:14px">
-        <p class="note" style="margin-top:0">プレビュー画像の上を<b style="color:var(--ink)">ドラッグ</b>（またはクリック）して、透かしを好きな位置に置けます。位置は比率で記憶されるので、書き出し時も同じ場所に描画されます。</p>
+        <p class="note" style="margin-top:0">プレビュー上を<b style="color:var(--ink)">ドラッグ</b>して配置。テキスト・ロゴのどちらにも効きます。指で隠れる細かい位置は、下の数値と矢印で微調整を。</p>
+        <div class="row" style="margin-top:12px">
+          <label>横 X</label><input type="number" id="freeXn" class="num" inputmode="decimal" step="0.5" min="0" max="100">
+          <label style="width:auto">縦 Y</label><input type="number" id="freeYn" class="num" inputmode="decimal" step="0.5" min="0" max="100">
+          <span class="note" style="margin:0">%</span>
+        </div>
+        <div class="row" style="align-items:flex-start">
+          <label style="padding-top:14px">微調整</label>
+          <div class="pad">
+            <button class="up"    data-dx="0"    data-dy="-0.5">▲</button>
+            <button class="left"  data-dx="-0.5" data-dy="0">◀</button>
+            <button class="down"  data-dx="0"    data-dy="0.5">▼</button>
+            <button class="right" data-dx="0.5"  data-dy="0">▶</button>
+          </div>
+        </div>
+        <p class="note">1タップで0.5%ずつ移動。長押しで連続移動します。</p>
       </div>
 
       <div id="tileCtrls" class="hidden" style="margin-top:14px">
@@ -339,7 +383,8 @@ footer .fg{font-family:'Cormorant Garamond',serif;font-style:italic;color:var(--
         <label class="toggle on" id="staggerTgl"><span class="sw"></span>千鳥配置（互い違い）</label>
       </div>
 
-      <div class="row" style="margin-top:6px"><label>回転</label><input type="range" id="angle" min="-90" max="90" value="-30"><span class="val" id="angleV">-30°</span></div>
+      <div class="row" style="margin-top:6px"><label>回転</label><input type="range" id="angle" min="-90" max="90" value="-30"></div>
+      <div class="row"><label></label><input type="number" id="angleNum" class="num" inputmode="numeric" value="-30" min="-90" max="90" step="1"><span class="note" style="margin:0">°（直接入力可）</span><button class="chip" id="angleZero">0° に戻す</button></div>
     </div>
 
     <!-- ---- export ---- -->
@@ -569,7 +614,19 @@ bindRange('logoOpacity','logoOpacity','%');
 bindRange('logoSizePct','logoSizePct','%');
 bindRange('margin','margin','%');
 bindRange('gap','gap','');
-bindRange('angle','angle','°');
+
+// --- angle: slider + numeric input + reset, all synced ---
+function setAngle(v){
+  if(isNaN(v)) return;
+  v = Math.max(-90, Math.min(90, Math.round(v)));
+  S.angle = v;
+  $('angle').value = v;
+  $('angleNum').value = v;
+  render();
+}
+$('angle').addEventListener('input', ()=>setAngle(parseFloat($('angle').value)));
+$('angleNum').addEventListener('input', ()=>setAngle(parseFloat($('angleNum').value)));
+$('angleZero').addEventListener('click', ()=>setAngle(0));
 
 // color picker <-> hex sync
 $('colorPick').addEventListener('input', ()=>{
@@ -605,14 +662,47 @@ $('chromaTol').addEventListener('input', ()=>{
 
 // free placement: drag on preview canvas
 let dragging = false;
+function updateFreeInputs(){
+  $('freeXn').value = (S.freeX*100).toFixed(1);
+  $('freeYn').value = (S.freeY*100).toFixed(1);
+}
+updateFreeInputs();
 function setFreePos(e){
   const rect = preview.getBoundingClientRect();
   const cx = (e.touches ? e.touches[0].clientX : e.clientX);
   const cy = (e.touches ? e.touches[0].clientY : e.clientY);
   S.freeX = Math.min(1, Math.max(0, (cx - rect.left) / rect.width));
   S.freeY = Math.min(1, Math.max(0, (cy - rect.top) / rect.height));
+  updateFreeInputs();
   render();
 }
+// numeric inputs
+$('freeXn').addEventListener('input', ()=>{
+  const v = parseFloat($('freeXn').value);
+  if(!isNaN(v)){ S.freeX = Math.min(1, Math.max(0, v/100)); render(); }
+});
+$('freeYn').addEventListener('input', ()=>{
+  const v = parseFloat($('freeYn').value);
+  if(!isNaN(v)){ S.freeY = Math.min(1, Math.max(0, v/100)); render(); }
+});
+// nudge pad with press-and-hold repeat
+document.querySelectorAll('.pad button').forEach(btn=>{
+  const dx = parseFloat(btn.dataset.dx)/100, dy = parseFloat(btn.dataset.dy)/100;
+  let holdT = null, repT = null;
+  const nudge = ()=>{
+    S.freeX = Math.min(1, Math.max(0, S.freeX + dx));
+    S.freeY = Math.min(1, Math.max(0, S.freeY + dy));
+    updateFreeInputs();
+    render();
+  };
+  const stop = ()=>{ clearTimeout(holdT); clearInterval(repT); holdT = repT = null; };
+  btn.addEventListener('pointerdown', e=>{
+    e.preventDefault();
+    nudge();
+    holdT = setTimeout(()=>{ repT = setInterval(nudge, 70); }, 450);
+  });
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev, stop));
+});
 preview.addEventListener('pointerdown', e=>{
   if(S.layout !== 'free') return;
   dragging = true;
